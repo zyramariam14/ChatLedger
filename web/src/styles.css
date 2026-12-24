@@ -21,3 +21,12 @@ th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid #e5e8e5; }
 .confirm { background: #14493a; color: #fff; border: 0; border-radius: 8px; padding: 12px 20px; font: inherit; cursor: pointer; }
 textarea { width: 100%; font: inherit; padding: 8px; }
 @media (max-width: 800px) { main { grid-template-columns: 1fr; } section, nav { min-height: 0; } }
+header button { margin-left: 12px; background: none; border: 0; border-bottom: 2px solid transparent; color: #fff; opacity: .7; font: inherit; font-size: 1rem; cursor: pointer; }
+header button.on { opacity: 1; border-bottom-color: #fff; }
+.simulator { max-width: 520px; margin: 16px auto; background: #fff; border-radius: 10px; padding: 14px; }
+.customers, .tools, form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tab, .tools button { border: 1px solid #dde2de; background: #fff; border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
+.tab.active { background: #eaf3ee; border-color: #14493a; }
+.thread { height: 50vh; overflow-y: auto; margin: 12px 0; }
+form input { flex: 1; min-width: 0; font: inherit; padding: 11px; border: 1px solid #dde2de; border-radius: 8px; }
+.tools { margin-top: 10px; justify-content: space-between; }

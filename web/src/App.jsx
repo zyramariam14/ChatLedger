@@ -51,7 +51,6 @@ export default function App() {
 
   return (
     <>
-      <header>ChatLedger <span>Order review</span></header>
       {error && <p className="error" role="alert">{error}</p>}
       <main>
         <nav>

@@ -2,6 +2,7 @@ import express from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { pool } from './db.js';
 import { handleMessage } from './intake.js';
+import { simulator } from './simulator.js';
 
 function signatureOk(raw, header = '') {
   const expected = Buffer.from(
@@ -11,6 +12,7 @@ function signatureOk(raw, header = '') {
 }
 
 export const app = express();
+app.use('/api/simulator', simulator);
 
 // Meta's one-time endpoint check
 app.get('/webhook', (req, res) => {
