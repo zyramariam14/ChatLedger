@@ -1,8 +1,7 @@
-import { randomBytes } from 'node:crypto';
 import { pool } from './db.js';
-import { readOrder } from './reader.js';
+import { applyReading } from './orders.js';
 
-// Saves one message and drafts an order in a single transaction,
+// Saves one message and drafts or updates an order in a single transaction,
 // so a failure leaves nothing behind and the retry is processed again.
 export async function handleMessage({ phoneNumberId, contact, message, raw }) {
   const client = await pool.connect();
@@ -29,28 +28,12 @@ export async function handleMessage({ phoneNumberId, contact, message, raw }) {
       [vendorId, customer.id, message.id, message.text.body, Number(message.timestamp), raw]);
     if (!saved) { await client.query('ROLLBACK'); return 'duplicate'; }
 
-    const { rows: products } = await client.query(
-      'SELECT * FROM products WHERE vendor_id = $1 AND is_active', [vendorId]);
-    const read = readOrder(message.text.body, products);
-    if (read) {
-      const total = read.unitPrice == null ? null : read.unitPrice * read.quantity;
-      const order = await one(
-        `INSERT INTO orders (vendor_id, customer_id, order_no, total_amount, needs_review)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-        [vendorId, customer.id, `ORD-${randomBytes(4).toString('hex').toUpperCase()}`,
-         total, total === null]);
-      await client.query(
-        `INSERT INTO order_items (order_id, product_id, product_name, quantity, unit, unit_price)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [order.id, read.product.id, read.product.name, read.quantity, read.unit, read.unitPrice]);
-      await client.query(
-        `INSERT INTO field_sources (order_id, message_id, field_name, extracted_value)
-         VALUES ($1, $2, 'quantity', $3)`,
-        [order.id, saved.id, `${read.quantity} ${read.unit}`]);
-    }
+    const result = await applyReading(client, {
+      vendorId, customerId: customer.id, messageId: saved.id, text: message.text.body,
+    });
     await client.query("UPDATE messages SET processing_status = 'DONE' WHERE id = $1", [saved.id]);
     await client.query('COMMIT');
-    return read ? 'drafted' : 'saved';
+    return result;
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

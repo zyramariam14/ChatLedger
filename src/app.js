@@ -3,6 +3,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { pool } from './db.js';
 import { handleMessage } from './intake.js';
 import { simulator } from './simulator.js';
+import { handlePayment, decidePayment, linkPayment } from './payments.js';
+import { review } from './review.js';
+import { fileURLToPath } from 'node:url';
 
 function signatureOk(raw, header = '') {
   const expected = Buffer.from(
@@ -13,6 +16,7 @@ function signatureOk(raw, header = '') {
 
 export const app = express();
 app.use('/api/simulator', simulator);
+app.use('/api/review', review);
 
 // Meta's one-time endpoint check
 app.get('/webhook', (req, res) => {
@@ -23,7 +27,7 @@ app.get('/webhook', (req, res) => {
 });
 
 // Raw body is needed because the signature covers the exact bytes
-app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+app.post('/webhook', express.raw({ type: 'application/json', limit: '8mb' }), async (req, res) => {
   if (!Buffer.isBuffer(req.body) || !signatureOk(req.body, req.get('x-hub-signature-256'))) {
     return res.sendStatus(401);
   }
@@ -34,8 +38,9 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
     for (const entry of payload.entry ?? []) {
       for (const { value } of entry.changes ?? []) {
         for (const message of value.messages ?? []) {
-          if (message.type !== 'text') continue; // screenshots come in the payment module
-          results.push(await handleMessage({
+          if (message.type !== 'text' && message.type !== 'image') continue;
+          const handle = message.type === 'image' ? handlePayment : handleMessage;
+          results.push(await handle({
             phoneNumberId: value.metadata?.phone_number_id,
             contact: value.contacts?.find((c) => c.wa_id === message.from),
             message,
@@ -56,9 +61,10 @@ app.get('/api/orders', async (_req, res, next) => {
   try {
     const { rows } = await pool.query(
       `SELECT o.id, o.order_no, o.status, o.total_amount, o.needs_review, c.display_name,
-              i.product_name, i.quantity, i.unit
+              string_agg(i.product_name, ', ') AS product_name
        FROM orders o JOIN customers c ON c.id = o.customer_id
        JOIN order_items i ON i.order_id = o.id
+       GROUP BY o.id, c.display_name
        ORDER BY o.created_at DESC`);
     res.json(rows);
   } catch (err) { next(err); }
@@ -83,7 +89,13 @@ app.get('/api/orders/:id', async (req, res, next) => {
                       WHERE f.order_id = $1 AND f.message_id = m.id) AS is_source
        FROM messages m WHERE m.customer_id = $2 ORDER BY m.sent_at, m.received_at`,
       [id, order.customer_id]);
-    res.json({ order, items, messages });
+    const { rows: flags } = await pool.query(
+      "SELECT id, type, detail FROM review_items WHERE order_id = $1 AND status = 'OPEN' ORDER BY created_at",
+      [id]);
+    const { rows: payments } = await pool.query(
+      `SELECT id, amount, utr_number, paid_at, payer_name, match_score, status
+       FROM payments WHERE matched_order_id = $1 ORDER BY created_at`, [id]);
+    res.json({ order, items, messages, flags, payments });
   } catch (err) { next(err); }
 });
 
@@ -105,5 +117,40 @@ app.post('/api/orders/:id/confirm', async (req, res, next) => {
        RETURNING entity_id`, [req.params.id]);
     if (!done) return res.status(409).json({ error: 'Only a draft order can be confirmed' });
     res.json({ status: 'CONFIRMED' });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/payments/:id/image', async (req, res, next) => {
+  try {
+    if (!UUID.test(req.params.id)) return res.sendStatus(404);
+    const { rows: [file] } = await pool.query(
+      `SELECT f.storage_path, f.mime_type FROM payments p
+       JOIN media_files f ON f.id = p.media_id WHERE p.id = $1`, [req.params.id]);
+    if (!file) return res.sendStatus(404);
+    res.type(file.mime_type).sendFile(fileURLToPath(new URL(`../${file.storage_path}`, import.meta.url)));
+  } catch (err) { next(err); }
+});
+
+app.post('/api/payments/:id/link', express.json(), async (req, res, next) => {
+  if (!req.is('application/json')) return res.sendStatus(415);
+  const { orderId } = req.body ?? {};
+  if (!UUID.test(req.params.id) || !UUID.test(orderId ?? '')) return res.sendStatus(404);
+  try {
+    if (!(await linkPayment(req.params.id, orderId))) {
+      return res.status(409).json({ error: 'This payment cannot be moved to that order' });
+    }
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/payments/:id/:decision', async (req, res, next) => {
+  if (!req.is('application/json')) return res.sendStatus(415);
+  const { id, decision } = req.params;
+  if (!UUID.test(id) || !['verify', 'reject'].includes(decision)) return res.sendStatus(404);
+  try {
+    if (!(await decidePayment(id, decision))) {
+      return res.status(409).json({ error: 'This payment has already been decided' });
+    }
+    res.json({ ok: true });
   } catch (err) { next(err); }
 });

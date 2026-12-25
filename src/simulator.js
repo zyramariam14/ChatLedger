@@ -5,11 +5,11 @@ import { createHmac, randomUUID } from 'node:crypto';
 // Signing happens here so the secret never reaches the browser.
 export const simulator = express.Router();
 
-simulator.post('/send', express.json(), async (req, res, next) => {
+simulator.post('/send', express.json({ limit: '6mb' }), async (req, res, next) => {
   // Requiring JSON stops other websites from posting here through your browser
   if (!req.is('application/json')) return res.sendStatus(415);
-  const { from, name, text, signed = true, id, timestamp } = req.body ?? {};
-  if (!/^\d{8,15}$/.test(from) || typeof text !== 'string' || !text.trim()) {
+  const { from, name, text, image, signed = true, id, timestamp } = req.body ?? {};
+  if (!/^\d{8,15}$/.test(from) || (!image && (typeof text !== 'string' || !text.trim()))) {
     return res.status(400).json({ error: 'A phone number and message are needed' });
   }
   const messageId = id ?? `wamid.${randomUUID()}`;
@@ -17,7 +17,8 @@ simulator.post('/send', express.json(), async (req, res, next) => {
   const body = JSON.stringify({ entry: [{ changes: [{ value: {
     metadata: { phone_number_id: process.env.PHONE_NUMBER_ID },
     contacts: [{ wa_id: from, profile: { name } }],
-    messages: [{ from, id: messageId, type: 'text', timestamp: sentAt, text: { body: text } }],
+    messages: [{ from, id: messageId, timestamp: sentAt,
+      ...(image ? { type: 'image', image } : { type: 'text', text: { body: text } }) }],
   } }] }] });
   const headers = { 'content-type': 'application/json' };
   if (signed) {

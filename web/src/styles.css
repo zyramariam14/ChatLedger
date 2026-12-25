@@ -30,3 +30,9 @@ header button.on { opacity: 1; border-bottom-color: #fff; }
 .thread { height: 50vh; overflow-y: auto; margin: 12px 0; }
 form input { flex: 1; min-width: 0; font: inherit; padding: 11px; border: 1px solid #dde2de; border-radius: 8px; }
 .tools { margin-top: 10px; justify-content: space-between; }
+.payment { border: 1px solid #dde2de; border-radius: 8px; padding: 0 12px 12px; margin: 12px 0; }
+em.VERIFIED { color: #12713f; }
+.tools input[type=number] { width: 100px; font: inherit; padding: 6px; }
+.review { max-width: 760px; margin: 16px auto; padding: 0 12px; }
+.review article { background: #fff; border-radius: 10px; padding: 4px 16px 16px; margin-bottom: 12px; }
+.review input, .review select { font: inherit; padding: 8px; margin: 0 8px 8px 0; max-width: 100%; }
