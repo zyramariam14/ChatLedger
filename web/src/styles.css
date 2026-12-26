@@ -36,3 +36,13 @@ em.VERIFIED { color: #12713f; }
 .review { max-width: 760px; margin: 16px auto; padding: 0 12px; }
 .review article { background: #fff; border-radius: 10px; padding: 4px 16px 16px; margin-bottom: 12px; }
 .review input, .review select { font: inherit; padding: 8px; margin: 0 8px 8px 0; max-width: 100%; }
+.dash { max-width: 1000px; margin: 16px auto; padding: 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.card { background: #fff; border-radius: 10px; padding: 14px; }
+.card strong { display: block; font-size: 1.5rem; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.filters input, .filters select { font: inherit; padding: 8px; }
+.scroll { overflow-x: auto; background: #fff; border-radius: 10px; padding: 8px 14px; }
+.scroll button { font: inherit; font-size: .85rem; margin: 2px; cursor: pointer; }
+.history { background: #fff; border-radius: 10px; padding: 4px 16px 12px; margin-top: 12px; }
+header { flex-wrap: wrap; }

@@ -5,6 +5,7 @@ import { handleMessage } from './intake.js';
 import { simulator } from './simulator.js';
 import { handlePayment, decidePayment, linkPayment } from './payments.js';
 import { review } from './review.js';
+import { dashboard } from './dashboard.js';
 import { fileURLToPath } from 'node:url';
 
 function signatureOk(raw, header = '') {
@@ -17,6 +18,7 @@ function signatureOk(raw, header = '') {
 export const app = express();
 app.use('/api/simulator', simulator);
 app.use('/api/review', review);
+app.use('/api/dashboard', dashboard);
 
 // Meta's one-time endpoint check
 app.get('/webhook', (req, res) => {
