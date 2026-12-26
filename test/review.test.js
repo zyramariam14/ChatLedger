@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
+import '../scripts/login-for-tests.js';
 import { ocr } from '../src/ocr.js';
 import { lookHash, distance } from '../src/imagehash.js';
 

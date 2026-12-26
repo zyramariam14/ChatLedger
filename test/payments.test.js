@@ -2,6 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
+import '../scripts/login-for-tests.js';
 import { ocr } from '../src/ocr.js';
 import { parseReceipt } from '../src/receipt.js';
 

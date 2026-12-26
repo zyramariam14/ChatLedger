@@ -80,7 +80,8 @@ export async function handlePayment({ phoneNumberId, contact, message, raw }) {
     }
     if (receipt.utr) {
       const used = await one(
-        'SELECT id, matched_order_id FROM payments WHERE utr_number = $1', [receipt.utr]);
+        'SELECT id, matched_order_id FROM payments WHERE utr_number = $1 AND vendor_id = $2',
+        [receipt.utr, vendorId]);
       if (used) {
         await flag('DUPLICATE_UTR', 'HIGH', used.matched_order_id, used.id);
         return finish('duplicate-utr');
@@ -138,14 +139,14 @@ export async function handlePayment({ phoneNumberId, contact, message, raw }) {
 }
 
 // Only the seller decides whether money really arrived
-export async function decidePayment(id, decision) {
+export async function decidePayment(id, decision, vendorId) {
   const verify = decision === 'verify';
   const { rows: [done] } = await pool.query(
     `WITH p AS (
        UPDATE payments SET status = $2,
               verified_by = CASE WHEN $3 THEN vendor_id END,
               verified_at = CASE WHEN $3 THEN now() END
-       WHERE id = $1 AND status = 'PROOF_RECEIVED' AND matched_order_id IS NOT NULL
+       WHERE id = $1 AND vendor_id = $4 AND status = 'PROOF_RECEIVED' AND matched_order_id IS NOT NULL
        RETURNING id, vendor_id, matched_order_id),
      o AS (
        UPDATE orders SET updated_at = now(), payment_status = CASE
@@ -159,17 +160,18 @@ export async function decidePayment(id, decision) {
      INSERT INTO audit_log (vendor_id, entity_type, entity_id, action, new_value, actor, actor_id)
      SELECT vendor_id, 'PAYMENT', id, $2, '{}', 'VENDOR', vendor_id FROM p
      RETURNING entity_id`,
-    [id, verify ? 'VERIFIED' : 'REJECTED', verify]);
+    [id, verify ? 'VERIFIED' : 'REJECTED', verify, vendorId]);
   return Boolean(done);
 }
 
 // The seller moves a proof to the right order
-export async function linkPayment(id, orderId) {
+export async function linkPayment(id, orderId, vendorId) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const { rows: [payment] } = await client.query(
-      "SELECT * FROM payments WHERE id = $1 AND status = 'PROOF_RECEIVED' FOR UPDATE", [id]);
+      "SELECT * FROM payments WHERE id = $1 AND vendor_id = $2 AND status = 'PROOF_RECEIVED' FOR UPDATE",
+      [id, vendorId]);
     const { rows: [order] } = await client.query(
       `SELECT id FROM orders WHERE id = $1 AND vendor_id = $2 AND payment_status <> 'VERIFIED'
          AND status NOT IN ('CANCELLED', 'ARCHIVED') FOR UPDATE`, [orderId, payment?.vendor_id ?? null]);

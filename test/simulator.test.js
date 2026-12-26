@@ -2,6 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
+import '../scripts/login-for-tests.js';
 
 delete process.env.GEMINI_API_KEY;
 const FROM = `91${Math.floor(1e9 + Math.random() * 8e9)}`;

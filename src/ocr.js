@@ -11,7 +11,7 @@ export const ocr = {
     if (process.env.OCR_URL) {
       try {
         const res = await fetch(`${process.env.OCR_URL}/read`,
-          { method: 'POST', body: buffer, signal: AbortSignal.timeout(30000) });
+          { method: 'POST', body: buffer, signal: AbortSignal.timeout(180000) });
         if (!res.ok) throw new Error(`status ${res.status}`);
         return { ...(await res.json()), engine: 'PADDLE' };
       } catch (err) {

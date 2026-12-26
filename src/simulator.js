@@ -1,5 +1,6 @@
 import express from 'express';
 import { createHmac, randomUUID } from 'node:crypto';
+import { pool } from './db.js';
 
 // Builds a WhatsApp-style message and posts it to our own webhook.
 // Signing happens here so the secret never reaches the browser.
@@ -14,8 +15,11 @@ simulator.post('/send', express.json({ limit: '6mb' }), async (req, res, next) =
   }
   const messageId = id ?? `wamid.${randomUUID()}`;
   const sentAt = timestamp ?? String(Math.floor(Date.now() / 1000));
+  // The message goes to the logged-in seller's own number
+  const { rows: [shop] } = await pool.query(
+    'SELECT phone_number_id FROM business_profiles WHERE vendor_id = $1', [req.vendorId]);
   const body = JSON.stringify({ entry: [{ changes: [{ value: {
-    metadata: { phone_number_id: process.env.PHONE_NUMBER_ID },
+    metadata: { phone_number_id: shop?.phone_number_id },
     contacts: [{ wa_id: from, profile: { name } }],
     messages: [{ from, id: messageId, timestamp: sentAt,
       ...(image ? { type: 'image', image } : { type: 'text', text: { body: text } }) }],

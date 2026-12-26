@@ -2,6 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
+import '../scripts/login-for-tests.js';
 
 delete process.env.GEMINI_API_KEY;
 const server = app.listen(0, '127.0.0.1');

@@ -1,30 +1,75 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import Simulator from './Simulator.jsx';
 import Review from './Review.jsx';
 import Dashboard from './Dashboard.jsx';
+import Settings from './Settings.jsx';
+import Login from './Login.jsx';
 import './styles.css';
 
-function Shell() {
+const PAGES = { dashboard: 'Dashboard', review: 'Order review', flags: 'Review list', simulator: 'Simulator', settings: 'Settings' };
+
+// If the login has expired, any page's request brings back the login screen
+const realFetch = window.fetch.bind(window);
+window.fetch = async (url, options) => {
+  const res = await realFetch(url, options);
+  if (res.status === 401 && !String(url).startsWith('/api/auth/')) window.dispatchEvent(new Event('logged-out'));
+  return res;
+};
+
+function Shell({ me, reload }) {
   const [page, setPage] = useState('review');
   const [chats, setChats] = useState({}); // kept while switching pages
   const [who, setWho] = useState(0);
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    await reload();
+  }
+
   return (
     <>
       <header>
-        ChatLedger
-        <button className={page === 'dashboard' ? 'on' : ''} onClick={() => setPage('dashboard')}>Dashboard</button>
-        <button className={page === 'review' ? 'on' : ''} onClick={() => setPage('review')}>Order review</button>
-        <button className={page === 'flags' ? 'on' : ''} onClick={() => setPage('flags')}>Review list</button>
-        <button className={page === 'simulator' ? 'on' : ''} onClick={() => setPage('simulator')}>Simulator</button>
+        ChatLedger<span>{me.business_name}</span>
+        {Object.entries(PAGES).map(([key, label]) => (
+          <button key={key} className={page === key ? 'on' : ''} onClick={() => setPage(key)}>{label}</button>
+        ))}
+        <button onClick={logout}>Log out</button>
       </header>
       {page === 'dashboard' && <Dashboard />}
       {page === 'review' && <App />}
       {page === 'flags' && <Review />}
       {page === 'simulator' && <Simulator chats={chats} setChats={setChats} who={who} setWho={setWho} />}
+      {page === 'settings' && <Settings onSaved={reload} />}
     </>
   );
 }
 
-createRoot(document.getElementById('root')).render(<Shell />);
+function Root() {
+  const [me, setMe] = useState(undefined); // undefined: checking, null: logged out
+  const [error, setError] = useState('');
+
+  const reload = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (res.status === 401) setMe(null);
+      else if (res.ok) setMe(await res.json());
+      else throw new Error();
+      setError('');
+    } catch { setError('Cannot reach the backend. Start it with npm start, then refresh.'); }
+  }, []);
+
+  useEffect(() => {
+    reload();
+    const loggedOut = () => setMe(null);
+    window.addEventListener('logged-out', loggedOut);
+    return () => window.removeEventListener('logged-out', loggedOut);
+  }, [reload]);
+
+  if (error) return <p className="error" role="alert">{error}</p>;
+  if (me === undefined) return null;
+  return me ? <Shell key={me.email} me={me} reload={reload} /> : <Login onDone={reload} />;
+}
+
+createRoot(document.getElementById('root')).render(<Root />);

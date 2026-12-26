@@ -25,8 +25,11 @@ function ruleDelivery(lower, current, now) {
 
 export function readWithRules(text, products, current, now = new Date()) {
   const lower = text.toLowerCase();
-  const product = products.find((p) =>
-    [p.name, ...(p.aliases ?? [])].some((n) => lower.includes(n.toLowerCase())));
+  // The longest name wins, so "rose milk cake" is not read as "milk cake"
+  const product = products
+    .flatMap((p) => [p.name, ...(p.aliases ?? [])].map((n) => ({ p, n: n.trim().toLowerCase() })))
+    .filter(({ n }) => n && lower.includes(n))
+    .sort((a, b) => b.n.length - a.n.length)[0]?.p;
   const qty = lower.match(/(\d+(?:\.\d+)?)\s*(kg|pcs|pieces?)\b/);
   const delivery = ruleDelivery(lower, current, now);
   const note = /\beggless\b/.test(lower) ? 'eggless' : null;
@@ -81,7 +84,7 @@ Message: ${JSON.stringify(text)}`;
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
       }),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(30000),
     });
   if (!res.ok) throw new Error(`Gemini replied ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
