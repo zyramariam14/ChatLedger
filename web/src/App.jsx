@@ -13,9 +13,9 @@ async function getJson(url, options) {
 const FILTERS = [['', 'All'], ['DRAFT', 'Drafts'], ['CONFIRMED', 'Confirmed']];
 const time = (value) => new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 
-export default function App() {
+export default function App({ focus }) {
   const [orders, setOrders] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(focus?.id ?? null);
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
@@ -33,6 +33,21 @@ export default function App() {
       setError('');
     } catch (err) { setError(err.message); }
   }, []);
+
+  // Show the order an alert asked for, even if a search or filter would hide it
+  useEffect(() => {
+    if (!focus) return;
+    setSelected(focus.id);
+    setFilter('');
+    setQuery('');
+    setCreating(false);
+    setFound(null);
+  }, [focus]);
+
+  // Bring that order into view in the list
+  useEffect(() => {
+    if (focus) document.querySelector('.row.active')?.scrollIntoView({ block: 'nearest' });
+  }, [focus, orders.length]);
 
   // Check for new orders every 3 seconds
   useEffect(() => {

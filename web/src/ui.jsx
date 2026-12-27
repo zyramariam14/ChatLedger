@@ -11,6 +11,7 @@ export function Avatar({ name }) {
 const PATHS = {
   dashboard: 'M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-12h6V4h-6z',
   review: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  kitchen: 'M5 11h14v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM3 11h18M9 7V4m6 3V4',
   flags: 'M5 21V4h13l-2.5 4.5L18 13H5',
   simulator: 'M4 5h16v11H9l-5 4zM8 10h8',
   settings: 'M4 7h10m4 0h2M4 17h4m4 0h8M14 4.5v5M8 14.5v5',

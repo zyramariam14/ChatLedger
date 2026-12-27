@@ -4,6 +4,7 @@ import { when } from './ui.jsx';
 // Shows what needs attention now: late or nearly due orders, and changes asked on locked orders
 export default function Alerts({ page, onOpen }) {
   const [data, setData] = useState(null);
+  const [all, setAll] = useState(false);
 
   // Check again every 30 seconds, and when another page opens
   useEffect(() => {
@@ -28,16 +29,21 @@ export default function Alerts({ page, onOpen }) {
 
   return (
     <section className="alerts" aria-label="Alerts">
-      {late.map((o) => (
+      {late.slice(0, all ? late.length : 3).map((o) => (
         <p key={o.id} className="alert late">
           <span><b>Late:</b> {o.display_name ?? 'Customer'} · {o.order_no} · {o.items} · was due {when(o.delivery_at)}</span>
-          <button onClick={() => onOpen('review')}>Open order</button>
+          <button onClick={() => onOpen('review', o.id)}>Open order</button>
         </p>
       ))}
+      {late.length > 3 && (
+        <button className="link more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show ${late.length - 3} more late ${late.length === 4 ? 'order' : 'orders'}`}
+        </button>
+      )}
       {soon.map((o) => (
         <p key={o.id} className="alert soon">
           <span><b>Due soon:</b> {o.display_name ?? 'Customer'} · {o.order_no} · {o.items} · due {when(o.delivery_at)}</span>
-          <button onClick={() => onOpen('review')}>Open order</button>
+          <button onClick={() => onOpen('review', o.id)}>Open order</button>
         </p>
       ))}
       {changes.map((r) => (

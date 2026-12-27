@@ -6,12 +6,14 @@ import Review from './Review.jsx';
 import Dashboard from './Dashboard.jsx';
 import Settings from './Settings.jsx';
 import Login from './Login.jsx';
+import Kitchen from './Kitchen.jsx';
+import Alerts from './Alerts.jsx';
 import { Icon } from './ui.jsx';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/figtree';
 import './styles.css';
 
-const PAGES = { dashboard: 'Dashboard', review: 'Orders', flags: 'Review list', simulator: 'Simulator', settings: 'Settings' };
+const PAGES = { dashboard: 'Dashboard', review: 'Orders', kitchen: 'Kitchen list', flags: 'Review list', simulator: 'Simulator', settings: 'Settings' };
 
 // If the login has expired, any page's request brings back the login screen
 const realFetch = window.fetch.bind(window);
@@ -25,6 +27,10 @@ function Shell({ me, reload }) {
   const [page, setPage] = useState('review');
   const [chats, setChats] = useState({}); // kept while switching pages
   const [who, setWho] = useState(0);
+  const [focus, setFocus] = useState(null); // order an alert asked to open
+
+  // A new object each time, so pressing the same alert again still opens the order
+  const open = (next, id) => { setFocus(id ? { id } : null); setPage(next); };
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
@@ -38,15 +44,17 @@ function Shell({ me, reload }) {
         <nav aria-label="Main">
           {Object.entries(PAGES).map(([key, text]) => (
             <button key={key} className={page === key ? 'on' : ''} aria-current={page === key ? 'page' : undefined}
-              onClick={() => setPage(key)}><Icon name={key} />{text}</button>
+              onClick={() => open(key)}><Icon name={key} />{text}</button>
           ))}
         </nav>
         <button className="out" onClick={logout}><Icon name="logout" />Log out</button>
       </aside>
       <div className="content">
         <h1>{PAGES[page]}</h1>
+        <Alerts page={page} onOpen={open} />
         {page === 'dashboard' && <Dashboard />}
-        {page === 'review' && <App />}
+        {page === 'review' && <App focus={focus} />}
+        {page === 'kitchen' && <Kitchen />}
         {page === 'flags' && <Review />}
         {page === 'simulator' && <Simulator chats={chats} setChats={setChats} who={who} setWho={setWho} />}
         {page === 'settings' && <Settings onSaved={reload} />}

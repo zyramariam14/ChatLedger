@@ -47,6 +47,15 @@ input, select, textarea { border: 1px solid var(--line); background: var(--card)
 .side .out { margin-top: auto; }
 .content { padding: 24px 28px; min-width: 0; }
 
+/* Alerts: what needs attention now, shown above every page */
+.alerts { display: grid; gap: 8px; margin: 0 0 16px; }
+.alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 14px; border-left: 5px solid var(--berry); background: var(--card); font-size: .92rem; }
+.alert span { flex: 1; min-width: 200px; }
+.alert.late { border-left-color: #9b2c1c; background: #fde0dc; }
+.alert.soon { border-left-color: var(--amber); background: #f3e9c9; }
+.alert button { font-size: .8rem; padding: 4px 11px; }
+.alerts .more { justify-self: start; }
+
 /* Orders: list, chat, slip */
 .workspace { display: grid; grid-template-columns: minmax(240px, 300px) minmax(240px, 1fr) minmax(300px, 400px); gap: 20px; height: calc(100vh - 110px); min-height: 520px; }
 .inbox { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
@@ -184,3 +193,20 @@ fieldset { display: grid; gap: 8px; border: 1px solid var(--line); border-radius
 .order-form .wide { grid-column: 1 / -1; }
 .order-form .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .order-form .link { align-self: flex-start; }
+
+/* Kitchen list */
+.kitchen { max-width: 760px; display: flex; flex-direction: column; gap: 16px; }
+.kitchen .chips { flex-wrap: wrap; align-items: center; }
+.kitchen section { display: flow-root; background: var(--card); border-radius: 18px; padding: 6px 20px 14px; }
+.kitchen ul { list-style: none; margin: 0; padding: 0; }
+.kitchen li { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.kitchen small { display: block; }
+.kitchen .make { background: var(--forest); color: var(--cream); }
+.kitchen .make li { border-color: #47564a; font-size: 1.15rem; }
+.kitchen .make b { font-family: var(--display); }
+.kitchen .waiting { background: none; border: 2px dashed var(--line); }
+@media print {
+  .side, .alerts, .no-print, .kitchen .waiting { display: none !important; }
+  .kitchen .make { background: none; color: #000; }
+  .kitchen section { padding: 0; }
+}

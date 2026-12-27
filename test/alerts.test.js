@@ -13,7 +13,7 @@ const post = (path, body) => fetch(base + path, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const alerts = async () => (await fetch(`${base}/api/alerts`)).json();
 
-test('TC22: alerts show late orders, nearly due orders and change requests', async () => {
+test('TC33: alerts show late orders, nearly due orders and change requests', async () => {
   const name = `Alert${Date.now()}`;
   const from = `91${Math.floor(1e9 + Math.random() * 8e9)}`;
   await post('/api/simulator/send', { from, name, text: '1kg choco truffle' });

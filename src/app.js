@@ -11,6 +11,8 @@ import { account } from './account.js';
 import { edit } from './edit.js';
 import { privacy } from './privacy.js';
 import { combine } from './combine.js';
+import { kitchen } from './kitchen.js';
+import { alerts } from './alerts.js';
 import { findDate } from './reader.js';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +33,8 @@ app.use('/api/orders', combine);
 app.use('/api/simulator', simulator);
 app.use('/api/review', review);
 app.use('/api/dashboard', dashboard);
+app.use('/api/kitchen', kitchen);
+app.use('/api/alerts', alerts);
 
 app.get('/privacy', privacy);
 
