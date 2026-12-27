@@ -6,7 +6,10 @@ import Review from './Review.jsx';
 import Dashboard from './Dashboard.jsx';
 import Settings from './Settings.jsx';
 import Login from './Login.jsx';
+<<<<<<< HEAD
 import Kitchen from './Kitchen.jsx';
+=======
+>>>>>>> 960b47df8fb8ca9b2f55c1f936123a9ff4ea625a
 import Alerts from './Alerts.jsx';
 import { Icon } from './ui.jsx';
 import '@fontsource-variable/bricolage-grotesque';
@@ -51,7 +54,11 @@ function Shell({ me, reload }) {
       </aside>
       <div className="content">
         <h1>{PAGES[page]}</h1>
+<<<<<<< HEAD
         <Alerts page={page} onOpen={open} />
+=======
+        <Alerts page={page} onOpen={setPage} />
+>>>>>>> 960b47df8fb8ca9b2f55c1f936123a9ff4ea625a
         {page === 'dashboard' && <Dashboard />}
         {page === 'review' && <App focus={focus} />}
         {page === 'kitchen' && <Kitchen />}

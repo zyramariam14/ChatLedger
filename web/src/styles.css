@@ -54,7 +54,10 @@ input, select, textarea { border: 1px solid var(--line); background: var(--card)
 .alert.late { border-left-color: #9b2c1c; background: #fde0dc; }
 .alert.soon { border-left-color: var(--amber); background: #f3e9c9; }
 .alert button { font-size: .8rem; padding: 4px 11px; }
+<<<<<<< HEAD
 .alerts .more { justify-self: start; }
+=======
+>>>>>>> 960b47df8fb8ca9b2f55c1f936123a9ff4ea625a
 
 /* Orders: list, chat, slip */
 .workspace { display: grid; grid-template-columns: minmax(240px, 300px) minmax(240px, 1fr) minmax(300px, 400px); gap: 20px; height: calc(100vh - 110px); min-height: 520px; }
