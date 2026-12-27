@@ -6,6 +6,7 @@ import { simulator } from './simulator.js';
 import { handlePayment, decidePayment, linkPayment } from './payments.js';
 import { review } from './review.js';
 import { dashboard } from './dashboard.js';
+import { alerts } from './alerts.js';
 import { auth, requireLogin } from './auth.js';
 import { account } from './account.js';
 import { edit } from './edit.js';
@@ -31,6 +32,7 @@ app.use('/api/orders', combine);
 app.use('/api/simulator', simulator);
 app.use('/api/review', review);
 app.use('/api/dashboard', dashboard);
+app.use('/api/alerts', alerts);
 
 app.get('/privacy', privacy);
 

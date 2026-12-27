@@ -6,6 +6,7 @@ import Review from './Review.jsx';
 import Dashboard from './Dashboard.jsx';
 import Settings from './Settings.jsx';
 import Login from './Login.jsx';
+import Alerts from './Alerts.jsx';
 import { Icon } from './ui.jsx';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/figtree';
@@ -45,6 +46,7 @@ function Shell({ me, reload }) {
       </aside>
       <div className="content">
         <h1>{PAGES[page]}</h1>
+        <Alerts page={page} onOpen={setPage} />
         {page === 'dashboard' && <Dashboard />}
         {page === 'review' && <App />}
         {page === 'flags' && <Review />}
