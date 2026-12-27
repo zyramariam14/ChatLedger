@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "db:setup": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/schema.sql && node scripts/seed.js",
-    "start": "node src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
     "simulate": "node scripts/simulate.js",
     "test": "node --test"
   },

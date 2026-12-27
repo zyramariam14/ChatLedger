@@ -50,7 +50,7 @@ export default function Settings({ onSaved }) {
   const field = (key) => ({ value: profile[key] ?? '', onChange: (e) => setProfile({ ...profile, [key]: e.target.value }) });
 
   return (
-    <>
+    <div className="settings">
       {message && <p className="notice" role="status">{message}</p>}
       {profile && (
         <div className="panel">
@@ -59,6 +59,7 @@ export default function Settings({ onSaved }) {
             <label>Business name<input {...field('business_name')} required /></label>
             <label>WhatsApp number with country code<input {...field('whatsapp_number')} required /></label>
             <label>Address<input {...field('address')} /></label>
+            <label>Meta Phone number ID, from the WhatsApp API Setup page<input {...field('phone_number_id')} inputMode="numeric" /></label>
             <label>Hours a follow-up message still changes the same order
               <input {...field('context_window_hours')} type="number" min="1" max="720" required /></label>
             <button className="confirm">Save profile</button>
@@ -86,6 +87,6 @@ export default function Settings({ onSaved }) {
         <h3>Add a product</h3>
         <ProductForm start={EMPTY} label="Add" onSave={(p) => save(p)} />
       </div>
-    </>
+    </div>
   );
 }

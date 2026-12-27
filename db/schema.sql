@@ -89,6 +89,7 @@ CREATE TABLE orders (
     CHECK (payment_status IN ('UNPAID', 'PROOF_RECEIVED', 'VERIFIED')),
   delivery_at TIMESTAMPTZ,
   delivery_text VARCHAR(120),
+  fulfilment VARCHAR(10) CHECK (fulfilment IN ('DELIVERY', 'PICKUP')),
   address TEXT,
   notes TEXT,
   dietary_flags JSONB NOT NULL DEFAULT '{}',

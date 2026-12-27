@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { pool } from './db.js';
 import { ocr } from './ocr.js';
+import { downloadMedia } from './media.js';
 import { vision } from './vision.js';
 import { lookHash, distance } from './imagehash.js';
 import { parseReceipt, scoreOrder } from './receipt.js';
@@ -9,15 +10,25 @@ import { parseReceipt, scoreOrder } from './receipt.js';
 export const UPLOADS = new URL('../uploads/', import.meta.url);
 const TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg' };
 const MATCH_AT = 60;
+// Meta sends a message again if the answer is slow, so remember what is still being read
+const busy = new Set();
 
-export async function handlePayment({ phoneNumberId, contact, message, raw }) {
+export async function handlePayment(event) {
+  const { id } = event.message;
+  if (busy.has(id)) return 'duplicate';
+  busy.add(id);
+  try { return await readPayment(event); } finally { busy.delete(id); }
+}
+
+async function readPayment({ phoneNumberId, contact, message, raw }) {
   const extension = TYPES[message.image?.mime_type];
-  const bytes = Buffer.from(message.image?.data ?? '', 'base64');
-  // Real WhatsApp sends a media id to download; only the simulator's inline image works so far
-  if (!extension || !bytes.length) return 'unsupported';
-
+  if (!extension) return 'unsupported';
   const seen = await pool.query('SELECT 1 FROM messages WHERE wamid = $1', [message.id]);
   if (seen.rowCount) return 'duplicate';
+  // The simulator puts the image in the message; real WhatsApp sends an id to download
+  const bytes = message.image.data ? Buffer.from(message.image.data, 'base64')
+    : message.image.id ? await downloadMedia(message.image.id) : Buffer.alloc(0);
+  if (!bytes.length) return 'unsupported';
   // Read before the transaction, so the database is not locked while OCR runs
   let read = { text: '', confidence: 0, engine: null };
   try { read = await ocr.read(bytes); } catch (err) { console.error('OCR failed:', err.message); }

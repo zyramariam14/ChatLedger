@@ -91,6 +91,7 @@ export default function Simulator({ chats, setChats, who, setWho }) {
   const last = chat.at(-1);
 
   return (
+    <div className="sim">
     <div className="simulator">
       <div className="customers">
         {CUSTOMERS.map((c, index) => (
@@ -112,6 +113,10 @@ export default function Simulator({ chats, setChats, who, setWho }) {
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message" aria-label="Message" />
         <button className="confirm" disabled={busy}>Send</button>
       </form>
+    </div>
+    <div className="panel testing">
+      <h2>Test a payment</h2>
+      <p>Send a made-up screenshot as {customer.name} to see how it gets matched to an order.</p>
       <div className="tools">
         <label>Amount ₹ <input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
         <button disabled={busy || !amount} onClick={() => send({ image: sampleImage(amount, customer.name) })}>
@@ -138,6 +143,7 @@ export default function Simulator({ chats, setChats, who, setWho }) {
           Resend last message
         </button>
       </div>
+    </div>
     </div>
   );
 }

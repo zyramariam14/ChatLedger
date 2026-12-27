@@ -6,9 +6,12 @@ import Review from './Review.jsx';
 import Dashboard from './Dashboard.jsx';
 import Settings from './Settings.jsx';
 import Login from './Login.jsx';
+import { Icon } from './ui.jsx';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/figtree';
 import './styles.css';
 
-const PAGES = { dashboard: 'Dashboard', review: 'Order review', flags: 'Review list', simulator: 'Simulator', settings: 'Settings' };
+const PAGES = { dashboard: 'Dashboard', review: 'Orders', flags: 'Review list', simulator: 'Simulator', settings: 'Settings' };
 
 // If the login has expired, any page's request brings back the login screen
 const realFetch = window.fetch.bind(window);
@@ -29,20 +32,26 @@ function Shell({ me, reload }) {
   }
 
   return (
-    <>
-      <header>
-        ChatLedger<span>{me.business_name}</span>
-        {Object.entries(PAGES).map(([key, label]) => (
-          <button key={key} className={page === key ? 'on' : ''} onClick={() => setPage(key)}>{label}</button>
-        ))}
-        <button onClick={logout}>Log out</button>
-      </header>
-      {page === 'dashboard' && <Dashboard />}
-      {page === 'review' && <App />}
-      {page === 'flags' && <Review />}
-      {page === 'simulator' && <Simulator chats={chats} setChats={setChats} who={who} setWho={setWho} />}
-      {page === 'settings' && <Settings onSaved={reload} />}
-    </>
+    <div className="shell">
+      <aside className="side">
+        <div className="brand">ChatLedger<span>{me.business_name}</span></div>
+        <nav aria-label="Main">
+          {Object.entries(PAGES).map(([key, text]) => (
+            <button key={key} className={page === key ? 'on' : ''} aria-current={page === key ? 'page' : undefined}
+              onClick={() => setPage(key)}><Icon name={key} />{text}</button>
+          ))}
+        </nav>
+        <button className="out" onClick={logout}><Icon name="logout" />Log out</button>
+      </aside>
+      <div className="content">
+        <h1>{PAGES[page]}</h1>
+        {page === 'dashboard' && <Dashboard />}
+        {page === 'review' && <App />}
+        {page === 'flags' && <Review />}
+        {page === 'simulator' && <Simulator chats={chats} setChats={setChats} who={who} setWho={setWho} />}
+        {page === 'settings' && <Settings onSaved={reload} />}
+      </div>
+    </div>
   );
 }
 

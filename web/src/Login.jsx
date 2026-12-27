@@ -19,7 +19,20 @@ export default function Login({ onDone }) {
   }
 
   return (
-    <div className="panel narrow">
+    <div className="welcome">
+      <div className="pitch">
+        <p className="brand">ChatLedger</p>
+        <h1>Your chats, written up as orders.</h1>
+        <div className="demo" aria-hidden="true">
+          <div className="bubble">2kg choco truffle tomorrow 5 ku<small>4:02 pm</small></div>
+          <div className="ticket">
+            <p><span>Chocolate Truffle Cake</span><span>2 kg</span></p>
+            <p><span>Delivery</span><span>Tomorrow, 5 pm</span></p>
+            <p className="total"><span>Total</span><span>₹1,800</span></p>
+          </div>
+        </div>
+      </div>
+      <div className="door">
       <h2>{creating ? 'Create your account' : 'Log in'}</h2>
       {error && <p className="warning" role="alert">{error}</p>}
       <form className="stack" onSubmit={submit}>
@@ -37,6 +50,7 @@ export default function Login({ onDone }) {
       <p><button className="link" onClick={() => { setCreating(!creating); setError(''); }}>
         {creating ? 'I already have an account' : 'Create a new account'}
       </button></p>
+      </div>
     </div>
   );
 }

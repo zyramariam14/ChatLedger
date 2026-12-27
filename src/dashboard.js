@@ -18,7 +18,7 @@ dashboard.get('/', async (req, res, next) => {
          COALESCE(sum(total_amount) FILTER (WHERE payment_status = 'VERIFIED'), 0) AS verified_amount
        FROM orders WHERE vendor_id = $1`, [req.vendorId]);
     const { rows: orders } = await pool.query(
-      `SELECT o.id, o.order_no, o.status, o.payment_status, o.total_amount, o.delivery_at,
+      `SELECT o.id, o.order_no, o.status, o.payment_status, o.total_amount, o.delivery_at, o.fulfilment,
               c.display_name, string_agg(i.quantity::float || ' ' || i.unit || ' ' || i.product_name, ', ') AS items
        FROM orders o JOIN customers c ON c.id = o.customer_id
        LEFT JOIN order_items i ON i.order_id = o.id

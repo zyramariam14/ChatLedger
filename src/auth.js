@@ -53,6 +53,8 @@ auth.use((req, res, next) => (req.method === 'POST' && !req.is('application/json
 const cleanEmail = (value) => String(value ?? '').trim().toLowerCase().slice(0, 255);
 
 auth.post('/register', async (req, res, next) => {
+  // Switch off once the app has a public address
+  if (process.env.SIGNUPS === 'off') return res.status(403).json({ error: 'New accounts are switched off' });
   const email = cleanEmail(req.body?.email);
   const password = String(req.body?.password ?? '');
   const businessName = String(req.body?.businessName ?? '').trim().slice(0, 150);

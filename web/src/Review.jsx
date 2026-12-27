@@ -16,7 +16,7 @@ function Item({ item, orders, run }) {
     && item.type === 'UNMATCHED_PAYMENT';
   return (
     <article>
-      <h3>{TITLES[item.type] ?? item.type}</h3>
+      <h3>{item.detail?.reason === 'WHICH_ORDER' ? 'Which order is this about?' : TITLES[item.type] ?? item.type}</h3>
       <p>
         {item.display_name ?? 'Customer'}{item.order_no && ` · ${item.order_no}`} · {item.severity}
         {item.detail?.message && ` · “${item.detail.message}”`}

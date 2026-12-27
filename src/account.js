@@ -10,7 +10,7 @@ account.use((req, res, next) => (req.method !== 'GET' && !req.is('application/js
 
 account.get('/profile', async (req, res) => {
   const { rows: [profile] } = await pool.query(
-    `SELECT business_name, whatsapp_number, address, context_window_hours
+    `SELECT business_name, whatsapp_number, phone_number_id, address, context_window_hours
      FROM business_profiles WHERE vendor_id = $1`, [req.vendorId]);
   if (!profile) return res.sendStatus(404);
   res.json(profile);
@@ -26,10 +26,17 @@ account.put('/profile', async (req, res) => {
   if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
     return res.status(400).json({ error: 'Follow-up time must be 1 to 720 hours' });
   }
+  const numberId = String(req.body?.phone_number_id ?? '').trim();
+  if (numberId && !/^(sim)?\d{5,30}$/.test(numberId)) return res.status(400).json({ error: 'Phone number ID has digits only' });
+  // Two sellers with the same id would receive each other's messages
+  const used = numberId && (await pool.query(
+    'SELECT 1 FROM business_profiles WHERE phone_number_id = $1 AND vendor_id <> $2', [numberId, req.vendorId])).rowCount;
+  if (used) return res.status(409).json({ error: 'Another account already uses this Phone number ID' });
   await pool.query(
     `UPDATE business_profiles SET business_name = $2, whatsapp_number = $3, address = $4,
-            context_window_hours = $5, updated_at = now() WHERE vendor_id = $1`,
-    [req.vendorId, name, whatsapp, address, hours]);
+            context_window_hours = $5, phone_number_id = COALESCE($6, phone_number_id),
+            updated_at = now() WHERE vendor_id = $1`,
+    [req.vendorId, name, whatsapp, address, hours, numberId || null]);
   res.json({ ok: true });
 });
 

@@ -8,6 +8,10 @@ import { review } from './review.js';
 import { dashboard } from './dashboard.js';
 import { auth, requireLogin } from './auth.js';
 import { account } from './account.js';
+import { edit } from './edit.js';
+import { privacy } from './privacy.js';
+import { combine } from './combine.js';
+import { findDate } from './reader.js';
 import { fileURLToPath } from 'node:url';
 
 function signatureOk(raw, header = '') {
@@ -22,9 +26,13 @@ app.use('/api/auth', auth);
 // Everything else under /api needs a login. The webhook is protected by its signature instead.
 app.use('/api', requireLogin);
 app.use('/api/account', account);
+app.use('/api/orders', edit);
+app.use('/api/orders', combine);
 app.use('/api/simulator', simulator);
 app.use('/api/review', review);
 app.use('/api/dashboard', dashboard);
+
+app.get('/privacy', privacy);
 
 // Meta's one-time endpoint check
 app.get('/webhook', (req, res) => {
@@ -86,7 +94,7 @@ app.get('/api/orders/:id', async (req, res, next) => {
     const { id } = req.params;
     if (!UUID.test(id)) return res.sendStatus(404);
     const { rows: [order] } = await pool.query(
-      `SELECT o.*, c.display_name FROM orders o
+      `SELECT o.*, c.display_name, c.wa_id FROM orders o
        JOIN customers c ON c.id = o.customer_id WHERE o.id = $1 AND o.vendor_id = $2`, [id, req.vendorId]);
     if (!order) return res.sendStatus(404);
     const { rows: items } = await pool.query(
@@ -103,7 +111,20 @@ app.get('/api/orders/:id', async (req, res, next) => {
     const { rows: payments } = await pool.query(
       `SELECT id, amount, utr_number, paid_at, payer_name, match_score, status
        FROM payments WHERE matched_order_id = $1 ORDER BY created_at`, [id]);
-    res.json({ order, items, messages, flags, payments });
+    const { rows: sources } = await pool.query(
+      'SELECT field_name, message_id FROM field_sources WHERE order_id = $1 ORDER BY created_at', [id]);
+    // The customer's other drafts share the same slip
+    const { rows: others } = await pool.query(
+      `SELECT * FROM orders WHERE customer_id = $1 AND vendor_id = $2 AND status = 'DRAFT' AND id <> $3
+       ORDER BY created_at`, [order.customer_id, req.vendorId, id]);
+    for (const other of others) {
+      other.items = (await pool.query('SELECT * FROM order_items WHERE order_id = $1', [other.id])).rows;
+    }
+    // A day given without a time still fills the form's day box
+    for (const o of [order, ...others]) {
+      o.day = o.delivery_at ? null : findDate(String(o.delivery_text ?? '').toLowerCase(), new Date());
+    }
+    res.json({ order, items, messages, flags, payments, sources, others });
   } catch (err) { next(err); }
 });
 
