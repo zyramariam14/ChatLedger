@@ -107,6 +107,54 @@ edit.put('/:id', express.json(), async (req, res, next) => {
   }
 });
 
+// After confirming, the items and price stay locked. Only the seller can move the delivery.
+edit.put('/:id/delivery', express.json(), async (req, res, next) => {
+  if (!req.is('application/json')) return res.sendStatus(415);
+  if (!UUID.test(req.params.id)) return res.sendStatus(404);
+  const { day, time, fulfilment, version } = req.body ?? {};
+  const address = text(req.body?.address, 500);
+  if (day && (!/^\d{4}-\d\d-\d\d$/.test(day) || Number.isNaN(Date.parse(day)))) {
+    return res.status(400).json({ error: 'Choose a valid day' });
+  }
+  if (time && (!day || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) {
+    return res.status(400).json({ error: 'Choose a day with a valid time' });
+  }
+  const deliveryAt = day && time ? `${day}T${time}:00+05:30` : null;
+  const client = await pool.connect();
+  const stop = async (status, error) => {
+    await client.query('ROLLBACK');
+    res.status(status).json({ error });
+  };
+  try {
+    await client.query('BEGIN');
+    const { rows: [order] } = await client.query(
+      'SELECT * FROM orders WHERE id = $1 AND vendor_id = $2 FOR UPDATE', [req.params.id, req.vendorId]);
+    if (!order) return await stop(404, 'Order not found');
+    if (!['CONFIRMED', 'PREPARING'].includes(order.status)) {
+      return await stop(409, 'Delivery can be changed only while the order is confirmed or being prepared');
+    }
+    if (order.version !== version) return await stop(409, 'The order changed. Press Cancel and try again.');
+    const { rows: [after] } = await client.query(
+      `UPDATE orders SET delivery_at = $2, delivery_text = $3, fulfilment = $4, address = $5,
+         updated_at = now(), version = version + 1 WHERE id = $1 RETURNING *`,
+      [order.id, deliveryAt, day && !time ? shortDate(day) : null,
+        ['DELIVERY', 'PICKUP'].includes(fulfilment) ? fulfilment : null, address]);
+    const snapshot = (o) => ({ delivery_at: o.delivery_at, delivery_text: o.delivery_text,
+      fulfilment: o.fulfilment, address: o.address });
+    await client.query(
+      `INSERT INTO audit_log (vendor_id, entity_type, entity_id, action, old_value, new_value, actor, actor_id)
+       VALUES ($1, 'ORDER', $2, 'FIELD_EDITED', $3, $4, 'VENDOR', $1)`,
+      [req.vendorId, order.id, snapshot(order), snapshot(after)]);
+    await client.query('COMMIT');
+    res.json({ ok: true });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
 // An order the seller writes up by hand, such as one taken on a phone call
 edit.post('/', express.json(), async (req, res, next) => {
   if (!req.is('application/json')) return res.sendStatus(415);

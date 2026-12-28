@@ -4,7 +4,7 @@ import { when } from './ui.jsx';
 // Shows what needs attention now: late or nearly due orders, and changes asked on locked orders
 export default function Alerts({ page, onOpen }) {
   const [data, setData] = useState(null);
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
 
   // Check again every 30 seconds, and when another page opens
   useEffect(() => {
@@ -24,37 +24,48 @@ export default function Alerts({ page, onOpen }) {
 
   const late = data?.overdue ?? [];
   const soon = data?.dueSoon ?? [];
-  const changes = data?.changeRequests ?? [];
+  // One row per order, showing the newest thing the customer asked
+  const changes = [];
+  for (const r of data?.changeRequests ?? []) {
+    const seen = changes.find((c) => c.order_id === r.order_id);
+    if (seen) seen.count += 1;
+    else changes.push({ ...r, count: 1 });
+  }
   if (!late.length && !soon.length && !changes.length) return null;
+
+  const counts = [
+    late.length && ['late', `${late.length} late`],
+    soon.length && ['soon', `${soon.length} due soon`],
+    changes.length && ['change', `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} asked`],
+  ].filter(Boolean);
+  const go = (page, id) => { setOpen(false); onOpen(page, id); };
+  const row = (kind, key, label, text, button, action) => (
+    <li key={key} className={kind}>
+      <b>{label}</b>
+      <span>{text}</span>
+      <button onClick={action}>{button}</button>
+    </li>
+  );
 
   return (
     <section className="alerts" aria-label="Alerts">
-      {late.slice(0, all ? late.length : 3).map((o) => (
-        <p key={o.id} className="alert late">
-          <span><b>Late:</b> {o.display_name ?? 'Customer'} · {o.order_no} · {o.items} · was due {when(o.delivery_at)}</span>
-          <button onClick={() => onOpen('review', o.id)}>Open order</button>
-        </p>
-      ))}
-      {late.length > 3 && (
-        <button className="link more" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? 'Show fewer' : `Show ${late.length - 3} more late ${late.length === 4 ? 'order' : 'orders'}`}
-        </button>
+      <button className="summary" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {counts.map(([kind, text]) => <em key={kind} className={kind}>{text}</em>)}
+        <span>{open ? 'Hide' : 'Show'}</span>
+      </button>
+      {open && (
+        <ul>
+          {late.map((o) => row('late', o.id, 'Late',
+            `${o.display_name ?? 'Customer'}, ${o.items}, was due ${when(o.delivery_at)}`,
+            'Open order', () => go('review', o.id)))}
+          {soon.map((o) => row('soon', o.id, 'Due soon',
+            `${o.display_name ?? 'Customer'}, ${o.items}, due ${when(o.delivery_at)}`,
+            'Open order', () => go('review', o.id)))}
+          {changes.map((r) => row('change', r.id, 'Change asked',
+            `${r.display_name ?? 'Customer'}, ${r.order_no}: “${r.detail?.message ?? ''}”${r.count > 1 ? ` and ${r.count - 1} more` : ''}`,
+            'Review', () => go('flags')))}
+        </ul>
       )}
-      {soon.map((o) => (
-        <p key={o.id} className="alert soon">
-          <span><b>Due soon:</b> {o.display_name ?? 'Customer'} · {o.order_no} · {o.items} · due {when(o.delivery_at)}</span>
-          <button onClick={() => onOpen('review', o.id)}>Open order</button>
-        </p>
-      ))}
-      {changes.map((r) => (
-        <p key={r.id} className="alert change">
-          <span>
-            <b>Change asked after confirmation:</b> {r.display_name ?? 'Customer'} · {r.order_no}
-            {r.detail?.message && ` · “${r.detail.message}”`}
-          </span>
-          <button onClick={() => onOpen('flags')}>Open review list</button>
-        </p>
-      ))}
     </section>
   );
 }

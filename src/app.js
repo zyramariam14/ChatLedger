@@ -6,7 +6,6 @@ import { simulator } from './simulator.js';
 import { handlePayment, decidePayment, linkPayment } from './payments.js';
 import { review } from './review.js';
 import { dashboard } from './dashboard.js';
-import { alerts } from './alerts.js';
 import { auth, requireLogin } from './auth.js';
 import { account } from './account.js';
 import { edit } from './edit.js';
@@ -34,10 +33,7 @@ app.use('/api/orders', combine);
 app.use('/api/simulator', simulator);
 app.use('/api/review', review);
 app.use('/api/dashboard', dashboard);
-<<<<<<< HEAD
 app.use('/api/kitchen', kitchen);
-=======
->>>>>>> 960b47df8fb8ca9b2f55c1f936123a9ff4ea625a
 app.use('/api/alerts', alerts);
 
 app.get('/privacy', privacy);
@@ -130,7 +126,8 @@ app.get('/api/orders/:id', async (req, res, next) => {
     }
     // A day given without a time still fills the form's day box
     for (const o of [order, ...others]) {
-      o.day = o.delivery_at ? null : findDate(String(o.delivery_text ?? '').toLowerCase(), new Date());
+      // Read from when the order was taken, so an old day does not jump to next week
+      o.day = o.delivery_at ? null : findDate(String(o.delivery_text ?? '').toLowerCase(), o.created_at);
     }
     res.json({ order, items, messages, flags, payments, sources, others });
   } catch (err) { next(err); }

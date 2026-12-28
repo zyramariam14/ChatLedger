@@ -47,17 +47,23 @@ input, select, textarea { border: 1px solid var(--line); background: var(--card)
 .side .out { margin-top: auto; }
 .content { padding: 24px 28px; min-width: 0; }
 
-/* Alerts: what needs attention now, shown above every page */
-.alerts { display: grid; gap: 8px; margin: 0 0 16px; }
-.alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 14px; border-left: 5px solid var(--berry); background: var(--card); font-size: .92rem; }
-.alert span { flex: 1; min-width: 200px; }
-.alert.late { border-left-color: #9b2c1c; background: #fde0dc; }
-.alert.soon { border-left-color: var(--amber); background: #f3e9c9; }
-.alert button { font-size: .8rem; padding: 4px 11px; }
-<<<<<<< HEAD
-.alerts .more { justify-self: start; }
-=======
->>>>>>> 960b47df8fb8ca9b2f55c1f936123a9ff4ea625a
+/* Alerts: one line of counts, opening into a short list */
+.content:has(> .alerts) { position: relative; }
+.alerts { position: absolute; top: 24px; right: 28px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; max-width: min(560px, calc(100% - 56px)); }
+.alerts .summary { display: flex; align-items: center; gap: 8px; padding: 6px 14px; font-size: .85rem; }
+.alerts em { font-style: normal; font-weight: 600; padding: 1px 9px; border-radius: 99px; background: var(--sand); }
+.alerts em.late { background: #fde0dc; color: #9b2c1c; }
+.alerts .summary span { text-decoration: underline; color: var(--berry); }
+.alerts ul { list-style: none; margin: 8px 0 0; padding: 4px 16px; width: 560px; max-width: 100%; max-height: 60vh; overflow-y: auto; background: var(--card); border: 2px solid var(--forest); border-radius: 16px; }
+.alerts li { display: grid; grid-template-columns: 100px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.alerts li:last-child { border-bottom: 0; }
+.alerts li.late b { color: #9b2c1c; }
+.alerts li button { font-size: .8rem; padding: 3px 11px; }
+@media (max-width: 760px) {
+  .alerts { position: static; align-items: stretch; max-width: none; margin-bottom: 12px; }
+  .alerts li { grid-template-columns: minmax(0, 1fr) auto; }
+  .alerts li b { grid-column: 1 / -1; }
+}
 
 /* Orders: list, chat, slip */
 .workspace { display: grid; grid-template-columns: minmax(240px, 300px) minmax(240px, 1fr) minmax(300px, 400px); gap: 20px; height: calc(100vh - 110px); min-height: 520px; }

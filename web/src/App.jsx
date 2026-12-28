@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Delivery from './Delivery.jsx';
 import EditOrder from './EditOrder.jsx';
 import Reply from './Reply.jsx';
 import Slip from './Slip.jsx';
@@ -104,6 +105,7 @@ export default function App({ focus }) {
   const wanted = order && (order.delivery_at ? when(order.delivery_at) : order.delivery_text);
   const confirmation = () => `Your order ${order.order_no} is confirmed: ${shown.items.map((i) => `${Number(i.quantity)} ${i.unit} ${i.product_name}`).join(', ')}.`
     + (order.fulfilment || wanted ? ` ${method(order.fulfilment) ?? 'Wanted'}${wanted ? `: ${wanted}` : ''}.` : '')
+    + (order.fulfilment === 'DELIVERY' && order.address ? ` Address: ${order.address}.` : '')
     + (order.total_amount == null ? '' : ` Total ${rupees(order.total_amount)}.`) + ' Thank you!';
   const listed = orders.filter((o) => (!filter || o.status === filter)
     && `${o.display_name} ${o.order_no} ${o.product_name}`.toLowerCase().includes(query.toLowerCase()));
@@ -182,6 +184,9 @@ export default function App({ focus }) {
                 {method(order.fulfilment) ?? 'Delivery or pick up not said'}: {wanted ?? 'date not given'}
               </button></p>
               {order.address && <p><button className="link detail" onClick={() => show('address')}>Address: {order.address}</button></p>}
+              {['CONFIRMED', 'PREPARING'].includes(order.status) && (
+                <Delivery key={order.id} order={order} onSaved={loadOrders} />
+              )}
               {shown.order.notes && <p>Notes: {shown.order.notes}</p>}
               <p className="total">Total: {shown.order.total_amount == null ? 'Not known' : rupees(shown.order.total_amount)}</p>
               {shown.order.needs_review && <p className="warning">Some details need checking.</p>}
@@ -206,7 +211,7 @@ export default function App({ focus }) {
                 </p>
               ))}
               {order.status === 'CONFIRMED' && (
-                <Reply key={order.id} order={order} title="Reply to send the customer" message={confirmation()} />
+                <Reply key={`${order.id}:${order.version}`} order={order} title="Reply to send the customer" message={confirmation()} />
               )}
             </>
           )}
